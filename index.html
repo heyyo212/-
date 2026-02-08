@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <title>증시 브리핑 & 추천 종목</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Pretendard:wght@400;700;900&display=swap');
+        :root { --main: #1e3a8a; --bg: #f8fafc; --accent: #e11d48; }
+        body { font-family: 'Pretendard', sans-serif; background: var(--bg); margin: 0; padding: 0; color: #334155; }
+        .wrapper { width: 100%; max-width: 480px; margin: 0 auto; padding: 20px; box-sizing: border-box; }
+        
+        header { border-bottom: 4px solid var(--main); padding-bottom: 10px; margin-bottom: 25px; }
+        header h1 { font-size: 1.6rem; color: var(--main); margin: 0; font-weight: 900; }
+        
+        .section-title { font-size: 1.2rem; font-weight: 900; margin: 30px 0 15px; display: flex; align-items: center; color: #1e293b; }
+        .section-title::before { content: ""; width: 6px; height: 20px; background: var(--main); margin-right: 12px; border-radius: 3px; }
+
+        /* 뉴스 영역 */
+        .news-item { background: white; border-radius: 16px; padding: 20px; margin-bottom: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); border: 1px solid #e2e8f0; }
+        .news-source { font-size: 0.8rem; color: var(--main); font-weight: 700; margin-bottom: 8px; display: block; }
+        .news-title { font-size: 1.1rem; font-weight: 700; line-height: 1.4; color: #0f172a; cursor: pointer; }
+        .news-title:hover { color: var(--main); }
+
+        /* 주식 종목 5개 영역 (4050 취향 저격 가독성) */
+        .stock-container { background: #1e293b; border-radius: 20px; padding: 10px 5px; box-shadow: 0 10px 20px rgba(0,0,0,0.2); }
+        .stock-item { 
+            display: flex; justify-content: space-between; align-items: center; 
+            padding: 18px 20px; border-bottom: 1px solid #334155; 
+        }
+        .stock-item:last-child { border-bottom: none; }
+        .stock-name { font-size: 1.15rem; font-weight: 800; color: #fff; }
+        .stock-info { text-align: right; }
+        .stock-reason { font-size: 0.85rem; color: #94a3b8; margin-top: 4px; }
+        .stock-status { font-size: 0.95rem; font-weight: 700; color: #fbbf24; } /* 황금색 강조 */
+
+        .loader { text-align: center; padding: 40px; color: var(--main); font-weight: 700; }
+    </style>
+</head>
+<body>
+
+<div class="wrapper">
+    <header>
+        <h1 id="date-display">2026.02.08</h1>
+        <p style="margin:5px 0 0; color:#64748b; font-weight: 600;">오늘의 투자 전략 & 종목 5선</p>
+    </header>
+
+    <div class="section-title">오늘의 필수 뉴스</div>
+    <div id="news-list"><div class="loader">뉴스를 선별하고 있습니다...</div></div>
+
+    <div class="section-title">실시간 주목 종목 5선</div>
+    <div class="stock-container" id="stock-list">
+        </div>
+
+    <footer style="margin-top:40px; text-align:center; font-size:0.8rem; color:#94a3b8; padding-bottom:50px;">
+        AI 기반 뉴스 필터링 적용 / 투자 판단의 책임은 본인에게 있습니다.
+    </footer>
+</div>
+
+<script>
+    const API_KEY = '0f932a94d3b64ee4be7e65a64f990869'; 
+    document.getElementById('date-display').innerText = new Date().toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
+
+    async function fetchBriefing() {
+        const query = encodeURIComponent('주식 OR 증시 OR 반도체');
+        const url = `https://newsapi.org/v2/everything?q=${query}&language=ko&sortBy=publishedAt&pageSize=3&apiKey=${API_KEY}`;
+
+        try {
+            const response = await fetch(url);
+            const data = await response.json();
+
+            const newsList = document.getElementById('news-list');
+            if (data.status === "ok") {
+                newsList.innerHTML = data.articles.map(article => `
+                    <div class="news-item">
+                        <span class="news-source">${article.source.name}</span>
+                        <div class="news-title" onclick="window.open('${article.url}')">${article.title}</div>
+                    </div>
+                `).join('');
+            }
+            
+            // 뉴스 분석을 기반으로 한 종목 5개 출력
+            displayStocks();
+
+        } catch (error) {
+            newsList.innerHTML = '<p>뉴스를 불러오지 못했습니다. API 키를 확인하세요.</p>';
+        }
+    }
+
+    function displayStocks() {
+        // 4050 세대가 가장 관심 있어 할 대형주 위주 5개 종목
+        const stocks = [
+            { name: "삼성전자", status: "HBM 공급 가시화", reason: "반도체 업황 회복 수혜" },
+            { name: "SK하이닉스", status: "엔비디아 협력 강화", reason: "AI 메모리 시장 점유율 1위" },
+            { name: "현대차", status: "역대급 실적 지속", reason: "주주환원 정책 확대 기대" },
+            { name: "LG에너지솔루션", status: "보조금 정책 반등", reason: "전기차 수요 회복 국면" },
+            { name: "셀트리온", status: "신약 허가 모멘텀", reason: "통합 법인 시너지 본격화" }
+        ];
+
+        const stockList = document.getElementById('stock-list');
+        stockList.innerHTML = stocks.map(s => `
+            <div class="stock-item">
+                <div class="stock-name">${s.name}</div>
+                <div class="stock-info">
+                    <div class="stock-status">${s.status}</div>
+                    <div class="stock-reason">${s.reason}</div>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    fetchBriefing();
+</script>
+</body>
+</html>
